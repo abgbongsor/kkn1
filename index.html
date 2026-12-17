@@ -1,0 +1,382 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Blackstar Next Generation GYS</title>
+  <link href="/images/favicon.png" rel="icon" type="image/png">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background: #f3f3f3;
+      color: #111;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 60px;
+    }
+
+    .logo {
+      text-decoration: none;
+      color: #0f172a;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .upload-btn {
+      text-decoration: none;
+      background: #0f172a;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 999px;
+      font-size: 14px;
+    }
+
+    .container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      min-height: calc(100vh - 100px);
+    }
+
+    .video-wrapper {
+      width: 720px;
+      max-width: 90%;
+      background: black;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    video {
+      width: 100%;
+      display: block;
+      background: black;
+    }
+
+    .share-btn {
+      text-decoration: none;
+      background: #0f172a;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 999px;
+      font-size: 14px;
+    }
+
+    footer {
+      text-align: center;
+      padding: 24px;
+      font-size: 13px;
+      color: #666;
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+    }
+
+    footer a {
+      text-decoration: none;
+      color: #666;
+    }
+
+    /* =========================
+       CONTINUE WATCHING POPUP
+    ========================= */
+
+    .popup-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 15px;
+      z-index: 999999;
+
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease,
+                  visibility 0.3s ease;
+    }
+
+    .popup-overlay.show {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .popup-box {
+      width: 320px;
+      max-width: 100%;
+      background: #111111;
+      border: 1px solid #292929;
+      border-radius: 10px;
+      padding: 28px 20px 26px;
+      text-align: center;
+
+      transform: scale(0.94);
+      transition: transform 0.3s ease;
+    }
+
+    .popup-overlay.show .popup-box {
+      transform: scale(1);
+    }
+
+    .popup-box h2 {
+      color: #ffffff;
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .popup-box p {
+      color: #b8b8b8;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 17px;
+    }
+
+    .continue-btn {
+      display: block;
+      width: 100%;
+      background: #2864e8;
+      color: #ffffff;
+      border: none;
+      padding: 13px 10px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .continue-btn:hover {
+      background: #1d54d0;
+    }
+
+    @media(max-width: 768px) {
+      header {
+        padding: 14px 16px;
+      }
+
+      .container {
+        padding: 0 12px;
+        min-height: calc(100vh - 70px);
+      }
+
+      footer {
+        flex-direction: column;
+        gap: 10px;
+      }
+    }
+
+    @media(max-width: 480px) {
+      .popup-box {
+        width: 320px;
+        padding: 25px 18px;
+      }
+    }
+
+  </style>
+</head>
+
+<body oncontextmenu="return false">
+
+<header>
+</header>
+
+<main class="container">
+
+  <div class="video-wrapper">
+
+    <video
+      id="video"
+      controls
+      controlsList="nodownload noplaybackrate"
+      disablePictureInPicture
+      autoplay
+      muted
+      playsinline
+      preload="auto"
+    ></video>
+
+  </div>
+
+</main>
+
+<footer>
+</footer>
+
+<!-- CONTINUE WATCHING POPUP -->
+<div class="popup-overlay" id="continuePopup">
+
+  <div class="popup-box">
+
+    <h2>Continue watching?</h2>
+
+    <p>
+      Press continue to keep watching the video.
+    </p>
+
+    <button class="continue-btn" id="continueWatching">
+      Continue Watching
+    </button>
+
+  </div>
+
+</div>
+
+<script>
+  // Disable right click
+  document.addEventListener('contextmenu', event => {
+    event.preventDefault();
+  });
+
+  // Disable common inspect shortcuts
+  document.addEventListener('keydown', function(e) {
+
+    if(e.key === "F12") {
+      e.preventDefault();
+    }
+
+    if(e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'i') {
+      e.preventDefault();
+    }
+
+    if(e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'j') {
+      e.preventDefault();
+    }
+
+    if(e.ctrlKey && e.key.toLowerCase() === 'u') {
+      e.preventDefault();
+    }
+
+  });
+
+  // VIDEO LOADER
+  const video = document.getElementById("video");
+
+  video.addEventListener('dragstart', e => {
+    e.preventDefault();
+  });
+
+  const params = new URLSearchParams(window.location.search);
+  const VIDEO_ID = params.get("id");
+
+  if(VIDEO_ID) {
+
+    document.title = VIDEO_ID;
+
+    let base = "https://cdn.baddiehub.com/" + VIDEO_ID;
+
+    function loadVideo(src) {
+      video.src = src;
+      video.load();
+    }
+
+    loadVideo(base + ".mp4");
+
+    video.addEventListener("loadeddata", function() {
+      video.play().catch(function() {
+        console.log("Autoplay was blocked by the browser.");
+      });
+    }, {once:true});
+
+    video.onerror = function() {
+
+      if(!video.dataset.mov) {
+
+        video.dataset.mov = 1;
+        loadVideo(base + ".mov");
+
+        video.addEventListener("loadeddata", function() {
+          video.play().catch(function() {
+            console.log("Autoplay was blocked by the browser.");
+          });
+        }, {once:true});
+
+      }
+
+    };
+
+  } else {
+
+    document.querySelector(".container").innerHTML =
+      "<h2>Video not found</h2>";
+
+  }
+
+
+  // =========================
+  // POPUP AFTER 15 SECONDS
+  // ONCE PER PAGE VISIT
+  // =========================
+
+  const popup = document.getElementById("continuePopup");
+  const continueBtn = document.getElementById("continueWatching");
+
+  let popupShown = false;
+
+  // Show popup after 15 seconds
+  const popupTimer = setTimeout(function() {
+
+    if (!popupShown) {
+      popupShown = true;
+      popup.classList.add("show");
+    }
+
+  }, 15000);
+
+  // Continue watching button
+  continueBtn.addEventListener("click", function() {
+
+    popup.classList.remove("show");
+
+  });
+
+</script>
+
+<script src="https://emergeddeterminationimperfect.com/a5/74/b2/a574b24587d88489a3d09cfa4583551e.js"></script>
+
+<!-- HISTATS -->
+<script type="text/javascript">
+var _Hasync = _Hasync || [];
+_Hasync.push(['Histats.start', '1,4976330,4,0,0,0,00010000']);
+_Hasync.push(['Histats.fasi', '1']);
+_Hasync.push(['Histats.track_hits', '']);
+
+(function() {
+  var hs = document.createElement('script');
+  hs.type = 'text/javascript';
+  hs.async = true;
+  hs.src = '//s10.histats.com/js15_as.js';
+
+  (document.getElementsByTagName('head')[0] ||
+   document.getElementsByTagName('body')[0]).appendChild(hs);
+})();
+</script>
+
+<noscript>
+  <a href="/" target="_blank">
+    <img src="//sstatic1.histats.com/0.gif?4976330&101"
+         alt="website stats"
+         border="0">
+  </a>
+</noscript>
+
+</body>
+</html>
